@@ -27,6 +27,12 @@
 			"transformations": [
 				{
 					"name": "limpiezaPitStops"
+				},
+				{
+					"name": "numerarDuplicados"
+				},
+				{
+					"name": "eliminarDuplicados"
 				}
 			],
 			"scriptLines": [
@@ -50,7 +56,13 @@
 				"          time = trim(time),",
 				"          duration = trim(duration),",
 				"          milliseconds = toInteger(trim(milliseconds))) ~> limpiezaPitStops",
-				"limpiezaPitStops sink(allowSchemaDrift: true,",
+				"limpiezaPitStops window(over(raceId,",
+				"          driverId,",
+				"          stop),",
+				"     asc(milliseconds, true),",
+				"     rowNumber = rowNumber()) ~> numerarDuplicados",
+				"numerarDuplicados filter(rowNumber == 1) ~> eliminarDuplicados",
+				"eliminarDuplicados sink(allowSchemaDrift: true,",
 				"     validateSchema: false,",
 				"     input(",
 				"          raceId as integer,",
@@ -68,7 +80,16 @@
 				"     format: 'table',",
 				"     skipDuplicateMapInputs: true,",
 				"     skipDuplicateMapOutputs: true,",
-				"     errorHandlingOption: 'stopOnFirstError') ~> sink1"
+				"     errorHandlingOption: 'stopOnFirstError',",
+				"     mapColumn(",
+				"          raceId,",
+				"          driverId,",
+				"          stop,",
+				"          lap,",
+				"          time,",
+				"          duration,",
+				"          milliseconds",
+				"     )) ~> sink1"
 			]
 		}
 	}

@@ -13,6 +13,13 @@
 						"type": "DatasetReference"
 					},
 					"name": "source1"
+				},
+				{
+					"dataset": {
+						"referenceName": "ds_silver_races",
+						"type": "DatasetReference"
+					},
+					"name": "sourceRaces"
 				}
 			],
 			"sinks": [
@@ -33,6 +40,12 @@
 			],
 			"transformations": [
 				{
+					"name": "seleccionarCarreras"
+				},
+				{
+					"name": "lookupCarreras"
+				},
+				{
 					"name": "validacionResults"
 				},
 				{
@@ -40,6 +53,12 @@
 				},
 				{
 					"name": "limpiezaResults"
+				},
+				{
+					"name": "numerarDuplicados"
+				},
+				{
+					"name": "eliminarDuplicados"
 				},
 				{
 					"name": "prepararCuarentena"
@@ -70,9 +89,26 @@
 				"     validateSchema: false,",
 				"     isolationLevel: 'READ_UNCOMMITTED',",
 				"     format: 'table') ~> source1",
-				"source1 derive(quarantine_reason = case(",
+				"source(output(",
+				"          raceId as integer",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> sourceRaces",
+				"sourceRaces select(mapColumn(",
+				"          carreraValida = raceId",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> seleccionarCarreras",
+				"source1, seleccionarCarreras lookup(toInteger(trim(raceId)) == carreraValida,",
+				"     multiple: false,",
+				"     pickup: 'any',",
+				"     broadcast: 'auto')~> lookupCarreras",
+				"lookupCarreras derive(quarantine_reason = case(",
 				"          isNull(toInteger(trim(resultId))) || toInteger(trim(resultId)) <= 0, 'resultId invalido',",
 				"          isNull(toInteger(trim(raceId))) || toInteger(trim(raceId)) <= 0, 'raceId invalido',",
+				"          isNull(carreraValida), 'Carrera inexistente',",
 				"          isNull(toInteger(trim(driverId))) || toInteger(trim(driverId)) <= 0, 'driverId invalido',",
 				"          isNull(toInteger(trim(constructorId))) || toInteger(trim(constructorId)) <= 0, 'constructorId invalido',",
 				"          isNull(toInteger(trim(statusId))) || toInteger(trim(statusId)) <= 0, 'statusId invalido',",
@@ -101,6 +137,10 @@
 				"          fastestLapTime = iif(trim(fastestLapTime) == '\\\\N' || trim(fastestLapTime) == '', toString(null()), trim(fastestLapTime)),",
 				"          fastestLapSpeed = toDecimal(trim(fastestLapSpeed),6,3),",
 				"          statusId = toInteger(trim(statusId))) ~> limpiezaResults",
+				"limpiezaResults window(over(resultId),",
+				"     asc(raceId, true),",
+				"     numeroFila = rowNumber()) ~> numerarDuplicados",
+				"numerarDuplicados filter(numeroFila == 1) ~> eliminarDuplicados",
 				"separarResults@invalidos derive(raw_result_id = resultId,",
 				"          raw_race_id = raceId,",
 				"          raw_driver_id = driverId,",
@@ -108,7 +148,7 @@
 				"          raw_points = points,",
 				"          source_file = 'results.csv',",
 				"          rejected_at = currentUTC()) ~> prepararCuarentena",
-				"limpiezaResults sink(allowSchemaDrift: true,",
+				"eliminarDuplicados sink(allowSchemaDrift: true,",
 				"     validateSchema: false,",
 				"     input(",
 				"          resultId as integer,",
