@@ -54,7 +54,7 @@
 				"          season_year = toShort(year),",
 				"          round_number = toShort(round),",
 				"          race_name = trim(name),",
-				"          race_date = toDate(date),",
+				"          race_date = date,",
 				"          race_time_utc = iif(isNull(time) || trim(time) == '' || trim(time) == '\\\\N', toString(null()), trim(time))) ~> limpiezaCarreras",
 				"limpiezaCarreras select(mapColumn(",
 				"          race_id,",

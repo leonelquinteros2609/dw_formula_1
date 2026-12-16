@@ -61,7 +61,7 @@
 				"          driver_code = iif(isNull(code) || trim(code) == '' || trim(code) == '\\\\N', toString(null()), upper(trim(code))),",
 				"          forename = trim(forename),",
 				"          surname = trim(surname),",
-				"          dob = toDate(dob),",
+				"          dob = dob,",
 				"          nationality = iif(isNull(nationality) || trim(nationality) == '' || trim(nationality) == '\\\\N', 'Unknown', trim(nationality))) ~> limpiezaPilotos",
 				"limpiezaPilotos derive(full_name = concat(forename, ' ', surname)) ~> generarNombreCompleto",
 				"generarNombreCompleto select(mapColumn(",
