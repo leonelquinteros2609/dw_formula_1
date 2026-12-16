@@ -26,7 +26,13 @@
 			],
 			"transformations": [
 				{
-					"name": "limpiezaDrivers"
+					"name": "limpiezaDatos"
+				},
+				{
+					"name": "filtrarPilotos"
+				},
+				{
+					"name": "eliminarDuplicados"
 				}
 			],
 			"scriptLines": [
@@ -47,14 +53,25 @@
 				"     format: 'table') ~> source1",
 				"source1 derive(driverId = toInteger(trim(driverId)),",
 				"          driverRef = trim(driverRef),",
-				"          number = toInteger(trim(number)),",
-				"          code = iif(trim(code) == '\\\\N' || trim(code) == '', toString(null()), trim(code)),",
+				"          number = iif(isInteger(trim(number)), toInteger(trim(number)), toInteger(null())),",
+				"          code = iif(isNull(code) || trim(code) == '' || trim(code) == '\\\\N', toString(null()), upper(trim(code))),",
 				"          forename = trim(forename),",
 				"          surname = trim(surname),",
-				"          dob = toDate(trim(dob), 'yyyy-MM-dd'),",
-				"          nationality = trim(nationality),",
-				"          url = trim(url)) ~> limpiezaDrivers",
-				"limpiezaDrivers sink(allowSchemaDrift: true,",
+				"          dob = coalesce(toDate(trim(dob),'yyyy-MM-dd'),toDate(trim(dob),'dd/MM/yyyy'),toDate(trim(dob),'MM-dd-yyyy'),toDate(trim(dob),'dd-MMM-yyyy'),toDate(trim(dob),'yyyy/MM/dd')),",
+				"          nationality = iif(isNull(nationality) || trim(nationality) == '' || trim(nationality) == '\\\\N', 'Unknown', trim(nationality)),",
+				"          url = trim(url)) ~> limpiezaDatos",
+				"limpiezaDatos filter(!isNull(driverId) && driverId > 0 && !isNull(driverRef) && driverRef != '' && !isNull(forename) && forename != '' && !isNull(surname) && surname != '') ~> filtrarPilotos",
+				"filtrarPilotos aggregate(groupBy(driverId,",
+				"          driverRef,",
+				"          number,",
+				"          code,",
+				"          forename,",
+				"          surname,",
+				"          dob,",
+				"          nationality,",
+				"          url),",
+				"     cantidad = count()) ~> eliminarDuplicados",
+				"eliminarDuplicados sink(allowSchemaDrift: true,",
 				"     validateSchema: false,",
 				"     input(",
 				"          driverId as integer,",
@@ -74,7 +91,18 @@
 				"     format: 'table',",
 				"     skipDuplicateMapInputs: true,",
 				"     skipDuplicateMapOutputs: true,",
-				"     errorHandlingOption: 'stopOnFirstError') ~> sink1"
+				"     errorHandlingOption: 'stopOnFirstError',",
+				"     mapColumn(",
+				"          driverId,",
+				"          driverRef,",
+				"          number,",
+				"          code,",
+				"          forename,",
+				"          surname,",
+				"          dob,",
+				"          nationality,",
+				"          url",
+				"     )) ~> sink1"
 			]
 		}
 	}
