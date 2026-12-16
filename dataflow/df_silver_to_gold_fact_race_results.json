@@ -1,0 +1,322 @@
+{
+	"name": "df_silver_to_gold_fact_race_results",
+	"properties": {
+		"folder": {
+			"name": "Gold"
+		},
+		"type": "MappingDataFlow",
+		"typeProperties": {
+			"sources": [
+				{
+					"dataset": {
+						"referenceName": "ds_silver_results",
+						"type": "DatasetReference"
+					},
+					"name": "resultados"
+				},
+				{
+					"dataset": {
+						"referenceName": "ds_silver_races",
+						"type": "DatasetReference"
+					},
+					"name": "carreras"
+				},
+				{
+					"dataset": {
+						"referenceName": "ds_gold_dim_race",
+						"type": "DatasetReference"
+					},
+					"name": "dimRace"
+				},
+				{
+					"dataset": {
+						"referenceName": "ds_gold_dim_date",
+						"type": "DatasetReference"
+					},
+					"name": "dimDate"
+				},
+				{
+					"dataset": {
+						"referenceName": "ds_gold_dim_driver",
+						"type": "DatasetReference"
+					},
+					"name": "dimDriver"
+				},
+				{
+					"dataset": {
+						"referenceName": "ds_gold_dim_constructor",
+						"type": "DatasetReference"
+					},
+					"name": "dimConstructor"
+				},
+				{
+					"dataset": {
+						"referenceName": "ds_gold_dim_circuit",
+						"type": "DatasetReference"
+					},
+					"name": "dimCircuit"
+				},
+				{
+					"dataset": {
+						"referenceName": "ds_gold_dim_status",
+						"type": "DatasetReference"
+					},
+					"name": "dimStatus"
+				}
+			],
+			"sinks": [
+				{
+					"dataset": {
+						"referenceName": "ds_gold_fact_race_results",
+						"type": "DatasetReference"
+					},
+					"name": "sink1"
+				}
+			],
+			"transformations": [
+				{
+					"name": "seleccionarCarreras"
+				},
+				{
+					"name": "lookupCarreras"
+				},
+				{
+					"name": "lookupDimRace"
+				},
+				{
+					"name": "lookupDimDate"
+				},
+				{
+					"name": "lookupDimDriver"
+				},
+				{
+					"name": "lookupDimConstructor"
+				},
+				{
+					"name": "lookupDimCircuit"
+				},
+				{
+					"name": "lookupDimStatus"
+				},
+				{
+					"name": "validarClaves"
+				},
+				{
+					"name": "calcularIndicadores"
+				},
+				{
+					"name": "seleccionarColumnas"
+				}
+			],
+			"scriptLines": [
+				"source(output(",
+				"          resultId as integer,",
+				"          raceId as integer,",
+				"          driverId as integer,",
+				"          constructorId as integer,",
+				"          grid as short,",
+				"          position as short,",
+				"          positionOrder as short,",
+				"          points as decimal(6,2),",
+				"          laps as short,",
+				"          milliseconds as long,",
+				"          fastestLapTime as string,",
+				"          fastestLapSpeed as decimal(6,3),",
+				"          statusId as integer",
+				"     ),",
+				"     allowSchemaDrift: false,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> resultados",
+				"source(output(",
+				"          raceId as integer,",
+				"          circuitId as integer,",
+				"          date as date",
+				"     ),",
+				"     allowSchemaDrift: false,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> carreras",
+				"source(output(",
+				"          race_sk as integer,",
+				"          race_id as integer",
+				"     ),",
+				"     allowSchemaDrift: false,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> dimRace",
+				"source(output(",
+				"          date_sk as integer,",
+				"          full_date as date",
+				"     ),",
+				"     allowSchemaDrift: false,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> dimDate",
+				"source(output(",
+				"          driver_sk as integer,",
+				"          driver_id as integer,",
+				"          dob as date",
+				"     ),",
+				"     allowSchemaDrift: false,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> dimDriver",
+				"source(output(",
+				"          constructor_sk as integer,",
+				"          constructor_id as integer",
+				"     ),",
+				"     allowSchemaDrift: false,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> dimConstructor",
+				"source(output(",
+				"          circuit_sk as integer,",
+				"          circuit_id as integer",
+				"     ),",
+				"     allowSchemaDrift: false,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> dimCircuit",
+				"source(output(",
+				"          status_sk as integer,",
+				"          status_id as integer,",
+				"          is_finished_flag as boolean",
+				"     ),",
+				"     allowSchemaDrift: false,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> dimStatus",
+				"carreras select(mapColumn(",
+				"          carrera_id = raceId,",
+				"          carrera_circuito = circuitId,",
+				"          carrera_fecha = date",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> seleccionarCarreras",
+				"resultados, seleccionarCarreras lookup(raceId == carrera_id,",
+				"     multiple: false,",
+				"     pickup: 'any',",
+				"     broadcast: 'auto')~> lookupCarreras",
+				"lookupCarreras, dimRace lookup(raceId == race_id,",
+				"     multiple: false,",
+				"     pickup: 'any',",
+				"     broadcast: 'auto')~> lookupDimRace",
+				"lookupDimRace, dimDate lookup(carrera_fecha == full_date,",
+				"     multiple: false,",
+				"     pickup: 'any',",
+				"     broadcast: 'auto')~> lookupDimDate",
+				"lookupDimDate, dimDriver lookup(driverId == driver_id,",
+				"     multiple: false,",
+				"     pickup: 'any',",
+				"     broadcast: 'auto')~> lookupDimDriver",
+				"lookupDimDriver, dimConstructor lookup(constructorId == constructor_id,",
+				"     multiple: false,",
+				"     pickup: 'any',",
+				"     broadcast: 'auto')~> lookupDimConstructor",
+				"lookupDimConstructor, dimCircuit lookup(carrera_circuito == circuit_id,",
+				"     multiple: false,",
+				"     pickup: 'any',",
+				"     broadcast: 'auto')~> lookupDimCircuit",
+				"lookupDimCircuit, dimStatus lookup(statusId == status_id,",
+				"     multiple: false,",
+				"     pickup: 'any',",
+				"     broadcast: 'auto')~> lookupDimStatus",
+				"lookupDimStatus filter(!isNull(race_sk) && !isNull(date_sk) && !isNull(driver_sk) && !isNull(constructor_sk) && !isNull(circuit_sk) && !isNull(status_sk) && !isNull(resultId) && !isNull(grid) && !isNull(positionOrder) && !isNull(points) && points >= 0) ~> validarClaves",
+				"validarClaves derive(result_id = resultId,",
+				"          grid_position = toShort(grid),",
+				"          final_position = toShort(position),",
+				"          position_order = toShort(positionOrder),",
+				"          laps_completed = toShort(coalesce(laps,0)),",
+				"          race_time_ms = milliseconds,",
+				"          fastest_lap_ms = iif(     isNull(fastestLapTime) || size(split(fastestLapTime, ':')) != 2,     toInteger(null()),     toInteger(         toInteger(split(fastestLapTime, ':')[1]) * 60000         + toDouble(split(fastestLapTime, ':')[2]) * 1000     ) ),",
+				"          fastest_lap_speed_kph = fastestLapSpeed,",
+				"          is_win = iif(coalesce(position,0) == 1,1,0),",
+				"          is_podium = iif(coalesce(position,0) >= 1 && coalesce(position,0) <= 3,1,0),",
+				"          is_dnf = iif(is_finished_flag,0,1),",
+				"          positions_gained = iif(isNull(position) || grid <= 0,toShort(null()),toShort(grid - position)),",
+				"          driver_age_at_race = iif(isNull(dob) || dob > carrera_fecha,toDecimal(null(),4,1),toDecimal((toLong(toTimestamp(carrera_fecha)) - toLong(toTimestamp(dob))) / 31557600000.0,4,1))) ~> calcularIndicadores",
+				"calcularIndicadores select(mapColumn(",
+				"          result_id,",
+				"          race_sk,",
+				"          date_sk,",
+				"          driver_sk,",
+				"          constructor_sk,",
+				"          circuit_sk,",
+				"          status_sk,",
+				"          grid_position,",
+				"          final_position,",
+				"          position_order,",
+				"          points,",
+				"          laps_completed,",
+				"          race_time_ms,",
+				"          fastest_lap_ms,",
+				"          fastest_lap_speed_kph,",
+				"          is_win,",
+				"          is_podium,",
+				"          is_dnf,",
+				"          positions_gained,",
+				"          driver_age_at_race",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> seleccionarColumnas",
+				"seleccionarColumnas sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     input(",
+				"          result_sk as long,",
+				"          result_id as integer,",
+				"          race_sk as integer,",
+				"          date_sk as integer,",
+				"          driver_sk as integer,",
+				"          constructor_sk as integer,",
+				"          circuit_sk as integer,",
+				"          status_sk as integer,",
+				"          grid_position as integer,",
+				"          final_position as integer,",
+				"          position_order as integer,",
+				"          points as decimal(6,2),",
+				"          laps_completed as integer,",
+				"          race_time_ms as long,",
+				"          fastest_lap_ms as integer,",
+				"          fastest_lap_speed_kph as decimal(6,3),",
+				"          is_win as integer,",
+				"          is_podium as integer,",
+				"          is_dnf as integer,",
+				"          positions_gained as integer,",
+				"          driver_age_at_race as decimal(4,1),",
+				"          {_loaded_at} as timestamp",
+				"     ),",
+				"     deletable:false,",
+				"     insertable:true,",
+				"     updateable:false,",
+				"     upsertable:false,",
+				"     format: 'table',",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     errorHandlingOption: 'stopOnFirstError',",
+				"     mapColumn(",
+				"          result_id,",
+				"          race_sk,",
+				"          date_sk,",
+				"          driver_sk,",
+				"          constructor_sk,",
+				"          circuit_sk,",
+				"          status_sk,",
+				"          grid_position,",
+				"          final_position,",
+				"          position_order,",
+				"          points,",
+				"          laps_completed,",
+				"          race_time_ms,",
+				"          fastest_lap_ms,",
+				"          fastest_lap_speed_kph,",
+				"          is_win,",
+				"          is_podium,",
+				"          is_dnf,",
+				"          positions_gained,",
+				"          driver_age_at_race",
+				"     )) ~> sink1"
+			]
+		}
+	}
+}
