@@ -59,7 +59,7 @@
 				"          round = toShort(trim(round)),",
 				"          circuitId = toInteger(trim(circuitId)),",
 				"          name = trim(name),",
-				"          date = toDate(trim(date), 'yyyy-MM-dd'),",
+				"          date = coalesce(     toDate(trim(date), 'yyyy-MM-dd'),     toDate(trim(date), 'dd/MM/yyyy'),     toDate(trim(date), 'MM-dd-yyyy'),     toDate(trim(date), 'dd-MMM-yyyy'),     toDate(trim(date), 'yyyy/MM/dd') ),",
 				"          time = iif(regexMatch(trim(time), `^[0-9]{2}:[0-9]{2}:[0-9]{2}$`), trim(time), toString(null())),",
 				"          url = trim(url),",
 				"          fp1_date = toDate(trim(fp1_date), 'yyyy-MM-dd'),",
