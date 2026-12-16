@@ -1,0 +1,105 @@
+{
+	"name": "df_silver_to_gold_dim_date",
+	"properties": {
+		"folder": {
+			"name": "Gold"
+		},
+		"type": "MappingDataFlow",
+		"typeProperties": {
+			"sources": [
+				{
+					"dataset": {
+						"referenceName": "ds_silver_races",
+						"type": "DatasetReference"
+					},
+					"name": "source1"
+				}
+			],
+			"sinks": [
+				{
+					"dataset": {
+						"referenceName": "ds_gold_dim_date",
+						"type": "DatasetReference"
+					},
+					"name": "sink1"
+				}
+			],
+			"transformations": [
+				{
+					"name": "filtrarFechas"
+				},
+				{
+					"name": "fechasUnicas"
+				},
+				{
+					"name": "generarDimension"
+				},
+				{
+					"name": "seleccionarColumnas"
+				}
+			],
+			"scriptLines": [
+				"source(output(",
+				"          raceId as integer,",
+				"          date as date",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> source1",
+				"source1 filter(!isNull(date)) ~> filtrarFechas",
+				"filtrarFechas aggregate(groupBy(full_date = date),",
+				"     cantidad = count()) ~> fechasUnicas",
+				"fechasUnicas derive(date_sk = toInteger(toString(full_date,'yyyyMMdd')),",
+				"          year = toShort(year(full_date)),",
+				"          decade = concat(toString(toInteger(floor(year(full_date) / 10.0)) * 10),'s'),",
+				"          quarter = toShort(ceil(month(full_date) / 3.0)),",
+				"          month = toShort(month(full_date)),",
+				"          month_name = toString(full_date,'MMMM'),",
+				"          day_of_week = toString(full_date,'EEEE')) ~> generarDimension",
+				"generarDimension select(mapColumn(",
+				"          date_sk,",
+				"          full_date,",
+				"          year,",
+				"          decade,",
+				"          quarter,",
+				"          month,",
+				"          month_name,",
+				"          day_of_week",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> seleccionarColumnas",
+				"seleccionarColumnas sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     input(",
+				"          date_sk as integer,",
+				"          full_date as date,",
+				"          year as integer,",
+				"          decade as string,",
+				"          quarter as integer,",
+				"          month as integer,",
+				"          month_name as string,",
+				"          day_of_week as string",
+				"     ),",
+				"     deletable:false,",
+				"     insertable:true,",
+				"     updateable:false,",
+				"     upsertable:false,",
+				"     format: 'table',",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     errorHandlingOption: 'stopOnFirstError',",
+				"     mapColumn(",
+				"          date_sk,",
+				"          full_date,",
+				"          year,",
+				"          decade,",
+				"          quarter,",
+				"          month,",
+				"          month_name,",
+				"          day_of_week",
+				"     )) ~> sink1"
+			]
+		}
+	}
+}

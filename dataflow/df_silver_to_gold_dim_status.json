@@ -1,0 +1,97 @@
+{
+	"name": "df_silver_to_gold_dim_status",
+	"properties": {
+		"folder": {
+			"name": "Gold"
+		},
+		"type": "MappingDataFlow",
+		"typeProperties": {
+			"sources": [
+				{
+					"dataset": {
+						"referenceName": "ds_silver_status",
+						"type": "DatasetReference"
+					},
+					"name": "source1"
+				}
+			],
+			"sinks": [
+				{
+					"dataset": {
+						"referenceName": "ds_gold_dim_status",
+						"type": "DatasetReference"
+					},
+					"name": "sink1"
+				}
+			],
+			"transformations": [
+				{
+					"name": "filtrarEstados"
+				},
+				{
+					"name": "limpiezaEstados"
+				},
+				{
+					"name": "clasificarEstados"
+				},
+				{
+					"name": "generarIndicador"
+				},
+				{
+					"name": "seleccionarColumnas"
+				}
+			],
+			"scriptLines": [
+				"source(output(",
+				"          statusId as integer,",
+				"          status as string",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> source1",
+				"source1 filter(!isNull(statusId) && statusId > 0 && !isNull(status) && trim(status) != '') ~> filtrarEstados",
+				"filtrarEstados derive(status_id = toInteger(statusId),",
+				"          status_description = trim(status),",
+				"          status_normalizado = lower(trim(status))) ~> limpiezaEstados",
+				"limpiezaEstados derive(status_category = case(",
+				"          status_normalizado == 'finished' || startsWith(status_normalizado,'+'), 'Finished',",
+				"          instr(status_normalizado,'accident') > 0 || instr(status_normalizado,'collision') > 0 || status_normalizado == 'spun off' || status_normalizado == 'damage' || status_normalizado == 'debris', 'Accident',",
+				"          in(['engine','gearbox','transmission','clutch','hydraulics','electrical','electronics','radiator','suspension','brakes','differential','overheating','mechanical','wheel','wheel bearing','wheel nut','driveshaft','steering','throttle','exhaust','turbo','water leak','oil leak','fuel leak','fuel pump','oil pump','water pump','fuel pressure','oil pressure','water pressure','puncture','tyre','power loss','battery','ignition','alternator','halfshaft','engine fire','engine misfire','engine vibration','broken wing','front wing','rear wing','vibrations','ers','power unit','cooling system','fuel system'], status_normalizado), 'Mechanical',",
+				"          'Other')) ~> clasificarEstados",
+				"clasificarEstados derive(is_finished_flag = status_category == 'Finished') ~> generarIndicador",
+				"generarIndicador select(mapColumn(",
+				"          status_id,",
+				"          status_description,",
+				"          status_category,",
+				"          is_finished_flag",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> seleccionarColumnas",
+				"seleccionarColumnas sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     input(",
+				"          status_sk as integer,",
+				"          status_id as integer,",
+				"          status_description as string,",
+				"          status_category as string,",
+				"          is_finished_flag as boolean",
+				"     ),",
+				"     deletable:false,",
+				"     insertable:true,",
+				"     updateable:false,",
+				"     upsertable:false,",
+				"     format: 'table',",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     errorHandlingOption: 'stopOnFirstError',",
+				"     mapColumn(",
+				"          status_id,",
+				"          status_description,",
+				"          status_category,",
+				"          is_finished_flag",
+				"     )) ~> sink1"
+			]
+		}
+	}
+}

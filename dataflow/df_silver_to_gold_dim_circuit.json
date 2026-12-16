@@ -1,0 +1,112 @@
+{
+	"name": "df_silver_to_gold_dim_circuit",
+	"properties": {
+		"folder": {
+			"name": "Gold"
+		},
+		"type": "MappingDataFlow",
+		"typeProperties": {
+			"sources": [
+				{
+					"dataset": {
+						"referenceName": "ds_silver_circuits",
+						"type": "DatasetReference"
+					},
+					"name": "source1"
+				}
+			],
+			"sinks": [
+				{
+					"dataset": {
+						"referenceName": "ds_gold_dim_circuit",
+						"type": "DatasetReference"
+					},
+					"name": "sink1"
+				}
+			],
+			"transformations": [
+				{
+					"name": "filtrarCircuitos"
+				},
+				{
+					"name": "limpiezaCircuitos"
+				},
+				{
+					"name": "validarCoordenadas"
+				},
+				{
+					"name": "seleccionarColumnas"
+				}
+			],
+			"scriptLines": [
+				"source(output(",
+				"          circuitId as integer,",
+				"          circuitRef as string,",
+				"          name as string,",
+				"          location as string,",
+				"          country as string,",
+				"          lat as decimal(10,6),",
+				"          lng as decimal(10,6),",
+				"          alt as integer,",
+				"          url as string",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> source1",
+				"source1 filter(!isNull(circuitId) && circuitId > 0 && !isNull(circuitRef) && trim(circuitRef) != '' && !isNull(name) && trim(name) != '') ~> filtrarCircuitos",
+				"filtrarCircuitos derive(circuit_id = toInteger(circuitId),",
+				"          circuit_ref = trim(circuitRef),",
+				"          circuit_name = trim(name),",
+				"          location = iif(isNull(location) || trim(location) == '' || trim(location) == '\\\\N', 'Unknown', trim(location)),",
+				"          country = iif(isNull(country) || trim(country) == '' || trim(country) == '\\\\N', 'Unknown', trim(country)),",
+				"          altitude_m = toInteger(alt)) ~> limpiezaCircuitos",
+				"limpiezaCircuitos derive(latitude = iif(!isNull(lat) && lat >= -90 && lat <= 90, toDecimal(lat,9,6), toDecimal(null(),9,6)),",
+				"          longitude = iif(!isNull(lng) && lng >= -180 && lng <= 180, toDecimal(lng,9,6), toDecimal(null(),9,6))) ~> validarCoordenadas",
+				"validarCoordenadas select(mapColumn(",
+				"          circuit_id,",
+				"          circuit_ref,",
+				"          circuit_name,",
+				"          location,",
+				"          country,",
+				"          latitude,",
+				"          longitude,",
+				"          altitude_m",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> seleccionarColumnas",
+				"seleccionarColumnas sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     input(",
+				"          circuit_sk as integer,",
+				"          circuit_id as integer,",
+				"          circuit_ref as string,",
+				"          circuit_name as string,",
+				"          location as string,",
+				"          country as string,",
+				"          latitude as decimal(9,6),",
+				"          longitude as decimal(9,6),",
+				"          altitude_m as integer",
+				"     ),",
+				"     deletable:false,",
+				"     insertable:true,",
+				"     updateable:false,",
+				"     upsertable:false,",
+				"     format: 'table',",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     errorHandlingOption: 'stopOnFirstError',",
+				"     mapColumn(",
+				"          circuit_id,",
+				"          circuit_ref,",
+				"          circuit_name,",
+				"          location,",
+				"          country,",
+				"          latitude,",
+				"          longitude,",
+				"          altitude_m",
+				"     )) ~> sink1"
+			]
+		}
+	}
+}
