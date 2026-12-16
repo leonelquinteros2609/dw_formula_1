@@ -186,8 +186,8 @@
 				"          raw_constructor_id,",
 				"          raw_points,",
 				"          quarantine_reason,",
-				"          source_file,",
-				"          rejected_at",
+				"          {_source_file} = source_file,",
+				"          {_rejected_at} = rejected_at",
 				"     )) ~> sinkCuarentena"
 			]
 		}
